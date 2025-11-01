@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EyeVital - Health History & Trends</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        .header h1 {
+            font-size: 42px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn-primary {
+            background: white;
+            color: #667eea;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: slideUp 0.6s ease-out;
+            animation-fill-mode: both;
+        }
+
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        .stat-card:nth-child(4) { animation-delay: 0.4s; }
+
+        .stat-icon {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        /* ========== NEW: Confidence Trend Card ========== */
+        .confidence-trend {
+            background: rgba(74, 222, 128, 0.15);
+            border: 2px solid rgba(74, 222, 128, 0.4);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 40px;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .trend-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .trend-icon {
+            font-size: 36px;
+        }
+
+        .trend-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #4ade80;
+        }
+
+        .trend-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .trend-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #4ade80;
+        }
+
+        .trend-item-label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .trend-item-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4ade80;
+        }
+
+        .trend-improvement {
+            color: #10b981;
+        }
+
+        .trend-decline {
+            color: #ef4444;
+        }
+        /* ========== End Confidence Trend ========== */
+
+        .chart-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .chart-container h2 {
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+
+        .history-list {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .history-list h2 {
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .history-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 20px;
+            align-items: center;
+            transition: transform 0.3s;
+        }
+
+        .history-item:hover {
+            transform: translateX(5px);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .history-date {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .history-details {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .history-metric {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .history-metric-label {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .history-metric-value {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        /* ========== NEW: Confidence Badge in History ========== */
+        .history-confidence {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 12px;
+            background: rgba(74, 222, 128, 0.2);
+            border: 1px solid rgba(74, 222, 128, 0.4);
+            color: #4ade80;
+        }
+
+        .confidence-low {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: rgba(239, 68, 68, 0.4);
+            color: #f87171;
+        }
+
+        .confidence-medium {
+            background: rgba(251, 191, 36, 0.2);
+            border-color: rgba(251, 191, 36, 0.4);
+            color: #fbbf24;
+        }
+        /* ========== End Confidence Badge ========== */
+
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-excellent { background: #10b981; }
+        .badge-good { background: #4ade80; }
+        .badge-fair { background: #fbbf24; color: #78350f; }
+        .badge-low { background: #4ade80; color: #065f46; }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            opacity: 0.7;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .history-item {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Health History & Trends</h1>
+            <div class="nav-links">
+                <a href="index.html" class="btn btn-primary">New Scan</a>
+                <button onclick="exportData()" class="btn">📥 Export Data</button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📈</div>
+                <div class="stat-label">Total Scans</div>
+                <div class="stat-value" id="totalScans">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⭐</div>
+                <div class="stat-label">Avg Health Score</div>
+                <div class="stat-value" id="avgScore">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📅</div>
+                <div class="stat-label">Last Scan</div>
+                <div class="stat-value" id="lastScan" style="font-size: 18px;">Never</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-label">Health Trend</div>
+                <div class="stat-value" id="healthTrend">--</div>
+            </div>
+        </div>
+
+        <!-- ========== NEW: Confidence Trend Section ========== -->
+        <div id="confidenceTrendContainer"></div>
+        <!-- ========== End Confidence Trend ========== -->
+
+        <div class="chart-container">
+            <h2>Health Score Trend</h2>
+            <div class="chart-wrapper">
+                <canvas id="healthScoreChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <h2>Health Markers Over Time</h2>
+            <div class="chart-wrapper">
+                <canvas id="markersChart"></canvas>
+            </div>
+        </div>
+
+        <div class="history-list">
+            <h2>Scan History</h2>
+            <div id="historyList">
+                <div class="empty-state">
+                    <div class="empty-state-icon">🔭</div>
+                    <h3>No scans yet</h3>
+                    <p>Take your first scan to start tracking your eye health!</p>
+                    <br>
+                    <a href="index.html" class="btn btn-primary">Take Your First Scan</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== NEW: Load eyevital-api.js FIRST ========== -->
+    <script src="js/eyevital-api.js"></script>
+    <!-- ========== End New Script ========== -->
+
+    <script>
+        let healthScoreChart;
+        let markersChart;
+
+        async function loadHistory() {
+            const userId = localStorage.getItem('userId') || 'demo_user';
+            
+            try {
+                const response = await fetch(`http://localhost:5000/history/${userId}`);
+                
+                if (!response.ok) {
+                    throw new Error('Failed to fetch history');
+                }
+                
+                const data = await response.json();
+                displayHistory(data.history);
+                updateCharts(data.history);
+                updateStats(data.history);
+                
+                // ========== NEW: Display confidence trends ==========
+                if (data.history && data.history.length > 1) {
+                    displayConfidenceTrend(data.history);
+                }
+                // ========== End Confidence Trend Display ==========
+                
+            } catch (error) {
+                console.log('Using demo data');
+                const demoHistory = generateDemoData();
+                displayHistory(demoHistory);
+                updateCharts(demoHistory);
+                updateStats(demoHistory);
+                
+                // ========== NEW: Display trends for demo data ==========
+                if (demoHistory && demoHistory.length > 1) {
+                    displayConfidenceTrend(demoHistory);
+                }
+                // ========== End Confidence Trend Display ==========
+            }
+        }
+
+        // ========== NEW: Display Confidence Trend Function ==========
+        function displayConfidenceTrend(history) {
+            if (!history || history.length < 2) return;
+
+            const trends = TrendAnalyzer.calculateAccuracyImprovement(history);
+            
+            if (!trends) return;
+
+            const container = document.getElementById('confidenceTrendContainer');
+            const direction = trends.improvement > 0 ? '📈' : '📉';
+            const color = trends.improvement > 0 ? 'trend-improvement' : 'trend-decline';
+            const sign = trends.improvement > 0 ? '+' : '';
+
+            const html = `
+                <div class="confidence-trend">
+                    <div class="trend-header">
+                        <span class="trend-icon">${direction}</span>
+                        <span class="trend-title">${trends.improvement > 0 ? 'Improving' : 'Declining'}</span>
+                    </div>
+                    <div class="trend-content">
+                        <div class="trend-item">
+                            <div class="trend-item-label">Recent Confidence (Last 5 scans)</div>
+                            <div class="trend-item-value">${trends.recentAvg}%</div>
+                        </div>
+                        <div class="trend-item">
+                            <div class="trend-item-label">Previous Confidence (First 5 scans)</div>
+                            <div class="trend-item-value">${trends.olderAvg}%</div>
+                        </div>
+                        <div class="trend-item">
+                            <div class="trend-item-label">Improvement</div>
+                            <div class="trend-item-value ${color}">${sign}${trends.improvement}%</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = html;
+        }
+        // ========== End Confidence Trend Function ==========
+
+        function generateDemoData() {
+            const history = [];
+            const now = new Date();
+            
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(now);
+                date.setDate(date.getDate() - i * 3);
+                
+                history.push({
+                    id: i + 1,
+                    age: 28 + Math.floor(Math.random() * 2),
+                    age_confidence: 0.70 + Math.random() * 0.25,  // 70-95% confidence
+                    health_score: 70 + Math.floor(Math.random() * 25),
+                    health_markers: {
+                        fatigue: ['Low', 'Moderate'][Math.floor(Math.random() * 2)],
+                        stress: ['Low', 'Moderate', 'High'][Math.floor(Math.random() * 3)],
+                        eye_health: ['Good', 'Excellent'][Math.floor(Math.random() * 2)]
+                    },
+                    timestamp: date.toISOString()
+                });
+            }
+            
+            return history;
+        }
+
+        function displayHistory(history) {
+            const container = document.getElementById('historyList');
+            
+            if (!history || history.length === 0) {
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            history.forEach(scan => {
+                const date = new Date(scan.timestamp);
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                
+                // ========== NEW: Add confidence badge ==========
+                const confidence = scan.age_confidence || 0;
+                let confidenceClass = 'history-confidence';
+                if (confidence < 0.65) confidenceClass += ' confidence-low';
+                else if (confidence < 0.80) confidenceClass += ' confidence-medium';
+                
+                const confidenceText = `${Math.round(confidence * 100)}%`;
+                // ========== End Confidence Badge ==========
+                
+                item.innerHTML = `
+                    <div>
+                        <div class="history-date">${date.toLocaleDateString()}</div>
+                        <div style="font-size: 12px; opacity: 0.6;">${date.toLocaleTimeString()}</div>
+                    </div>
+                    <div class="history-details">
+                        <div class="history-metric">
+                            <span class="history-metric-label">Age</span>
+                            <span class="history-metric-value">${scan.age}</span>
+                        </div>
+                        <div class="history-metric">
+                            <span class="history-metric-label">Health Score</span>
+                            <span class="history-metric-value">${scan.health_score}</span>
+                        </div>
+                        <div class="history-metric">
+                            <span class="history-metric-label">Eye Health</span>
+                            <span class="badge badge-${scan.health_markers.eye_health.toLowerCase()}">${scan.health_markers.eye_health}</span>
+                        </div>
+                        <div class="history-metric">
+                            <span class="history-metric-label">Fatigue</span>
+                            <span class="badge badge-low">${scan.health_markers.fatigue}</span>
+                        </div>
+                        <!-- NEW: Add confidence badge here -->
+                        <div class="history-metric">
+                            <span class="history-metric-label">Confidence</span>
+                            <span class="${confidenceClass}">${confidenceText}</span>
+                        </div>
+                    </div>
+                    <button onclick="viewDetails(${scan.id})" class="btn">View</button>
+                `;
+                
+                container.appendChild(item);
+            });
+        }
+
+        function updateCharts(history) {
+            if (!history || history.length === 0) return;
+            
+            const dates = history.reverse().map(s => new Date(s.timestamp).toLocaleDateString());
+            const scores = history.map(s => s.health_score);
+            
+            // Health Score Chart
+            const ctx1 = document.getElementById('healthScoreChart').getContext('2d');
+            
+            if (healthScoreChart) {
+                healthScoreChart.destroy();
+            }
+            
+            healthScoreChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Health Score',
+                        data: scores,
+                        borderColor: '#4ade80',
+                        backgroundColor: 'rgba(74, 222, 128, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { color: 'white' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: 'white' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        }
+                    }
+                }
+            });
+
+            // Markers Chart
+            const ctx2 = document.getElementById('markersChart').getContext('2d');
+            
+            if (markersChart) {
+                markersChart.destroy();
+            }
+            
+            const fatigueScores = history.map(s => {
+                const f = s.health_markers.fatigue;
+                return f === 'Low' ? 20 : f === 'Moderate' ? 50 : 80;
+            });
+            
+            const stressScores = history.map(s => {
+                const st = s.health_markers.stress;
+                return st === 'Low' ? 20 : st === 'Moderate' ? 50 : 80;
+            });
+            
+            markersChart = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'Fatigue Level',
+                            data: fatigueScores,
+                            borderColor: '#fbbf24',
+                            backgroundColor: 'rgba(251, 191, 36, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Stress Level',
+                            data: stressScores,
+                            borderColor: '#f87171',
+                            backgroundColor: 'rgba(248, 113, 113, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: 'white' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { color: 'white' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: 'white' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateStats(history) {
+            if (!history || history.length === 0) return;
+            
+            document.getElementById('totalScans').textContent = history.length;
+            
+            const avgScore = Math.round(history.reduce((sum, s) => sum + s.health_score, 0) / history.length);
+            document.getElementById('avgScore').textContent = avgScore;
+            
+            const lastScanDate = new Date(history[0].timestamp);
+            const daysAgo = Math.floor((new Date() - lastScanDate) / (1000 * 60 * 60 * 24));
+            document.getElementById('lastScan').textContent = daysAgo === 0 ? 'Today' : `${daysAgo}d ago`;
+            
+            if (history.length >= 2) {
+                const trend = history[0].health_score - history[history.length - 1].health_score;
+                const trendElement = document.getElementById('healthTrend');
+                if (trend > 0) {
+                    trendElement.textContent = `↗️ +${trend}`;
+                    trendElement.style.color = '#4ade80';
+                } else if (trend < 0) {
+                    trendElement.textContent = `↘️ ${trend}`;
+                    trendElement.style.color = '#f87171';
+                } else {
+                    trendElement.textContent = '→ 0';
+                }
+            }
+        }
+
+        function viewDetails(id) {
+            window.location.href = 'dashboard.html';
+        }
+
+        function exportData() {
+            const userId = localStorage.getItem('userId');
+            const historyData = localStorage.getItem('scanHistory') || '[]';
+            
+            const dataStr = JSON.stringify(JSON.parse(historyData), null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `eyevital_history_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            
+            URL.revokeObjectURL(url);
+            
+            alert('✅ Health data exported successfully!');
+        }
+
+        loadHistory();
+    </script>
+</body>
+</html>

@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EyeVital - Your Eye Health Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo::before {
+            content: "👁️";
+            font-size: 32px;
+        }
+
+        nav {
+            display: flex;
+            gap: 30px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            transition: opacity 0.3s;
+        }
+
+        nav a:hover {
+            opacity: 0.8;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 60px 20px 40px;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        h1 {
+            font-size: 56px;
+            margin-bottom: 20px;
+            background: linear-gradient(to right, #fff, #e0e7ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 22px;
+            margin-bottom: 40px;
+            opacity: 0.9;
+        }
+
+        .scan-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 40px;
+            margin: 40px auto;
+            max-width: 800px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        /* ============ NEW: Quality Indicator Styling ============ */
+        #qualityIndicator {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            min-height: 80px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .quality-score {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4ade80;
+            margin-bottom: 10px;
+        }
+
+        .quality-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .quality-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ade80, #10b981);
+            border-radius: 5px;
+            transition: width 0.3s ease;
+        }
+
+        .quality-feedback {
+            font-size: 13px;
+            opacity: 0.9;
+            margin-top: 10px;
+        }
+
+        /* ============ End Quality Indicator ============ */
+
+        .camera-view {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            height: 480px;
+            margin: 0 auto 30px;
+            background: #000;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+        }
+
+        #video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #canvas {
+            display: none;
+        }
+
+        .camera-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            border: 3px dashed rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .camera-overlay::before {
+            content: "Position your eye in the circle";
+            position: absolute;
+            bottom: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-size: 14px;
+            color: white;
+        }
+
+        .btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 16px 48px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: white;
+            border: 2px solid white;
+            margin-left: 15px;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin: 60px 0;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .feature-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .feature-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .feature-desc {
+            opacity: 0.9;
+            line-height: 1.6;
+        }
+
+        .status-message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            display: none;
+            text-align: center;
+        }
+
+        .status-message.show {
+            display: block;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        .status-message.error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+
+        .status-message.success {
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid rgba(34, 197, 94, 0.4);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+            vertical-align: middle;
+            margin-left: 10px;
+        }
+
+        .tips {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .tips h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .tips ul {
+            list-style: none;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .tips li {
+            margin: 5px 0;
+        }
+
+        .tips li::before {
+            content: "✓ ";
+            color: #4ade80;
+            font-weight: bold;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; transform: translate(-50%, -50%) scale(1); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 36px; }
+            .subtitle { font-size: 18px; }
+            .camera-view { height: 360px; }
+            nav { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">EyeVital</div>
+            <nav>
+                <a href="#features">Features</a>
+                <a href="#about">About</a>
+                <a href="history.html">History</a>
+            </nav>
+        </header>
+
+        <div class="hero">
+            <h1>Your Eye Health at a Glance</h1>
+            <p class="subtitle">Advanced AI-powered eye analysis for comprehensive health insights</p>
+        </div>
+
+        <div class="scan-container">
+            <div class="tips">
+                <h3>📸 Tips for Best Results</h3>
+                <ul>
+                    <li>Ensure good lighting on your face</li>
+                    <li>Look directly at the camera</li>
+                    <li>Remove glasses if wearing any</li>
+                    <li>Keep your eye wide open</li>
+                </ul>
+            </div>
+
+            <!-- ========== NEW: Quality Indicator Added Here ========== -->
+            <div id="qualityIndicator"></div>
+            <!-- ========== End Quality Indicator ========== -->
+
+            <div class="camera-view">
+                <video id="video" autoplay playsinline></video>
+                <canvas id="canvas"></canvas>
+                <div class="camera-overlay"></div>
+            </div>
+            
+            <div style="text-align: center;">
+                <button id="startCamera" class="btn">🎥 Start Camera</button>
+                <button id="captureBtn" class="btn btn-secondary" style="display: none;">📷 Capture & Analyze</button>
+            </div>
+
+            <div id="statusMessage" class="status-message"></div>
+        </div>
+
+        <div class="features" id="features">
+            <div class="feature-card">
+                <div class="feature-icon">🔍</div>
+                <div class="feature-title">Age Detection</div>
+                <div class="feature-desc">Accurate biological age estimation based on advanced eye analysis algorithms</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">💓</div>
+                <div class="feature-title">Health Markers</div>
+                <div class="feature-desc">Detect early signs of diabetes, hypertension, and cardiovascular issues</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">😴</div>
+                <div class="feature-title">Fatigue Level</div>
+                <div class="feature-desc">Monitor eye strain, sleep quality, and fatigue indicators in real-time</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎯</div>
+                <div class="feature-title">Stress Detection</div>
+                <div class="feature-desc">Analyze pupil dilation patterns and stress-related eye changes</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <div class="feature-title">Trend Tracking</div>
+                <div class="feature-desc">Monitor your eye health metrics over time with detailed history</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔒</div>
+                <div class="feature-title">Privacy First</div>
+                <div class="feature-desc">All processing happens locally - your data never leaves your device</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== NEW: Load eyevital-api.js FIRST ========== -->
+    <script src="js/eyevital-api.js"></script>
+    <!-- ========== End New Script ========== -->
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const startCameraBtn = document.getElementById('startCamera');
+        const captureBtn = document.getElementById('captureBtn');
+        const statusMessage = document.getElementById('statusMessage');
+
+        const API_URL = 'http://localhost:5000';
+        let stream = null;
+        let userId = localStorage.getItem('userId') || 'user_' + Math.random().toString(36).substr(2, 9);
+        localStorage.setItem('userId', userId);
+
+        // ========== NEW: Initialize capture system with quality feedback ==========
+        const captureSystem = new EyeVitalCapture();
+        // ========== End New Initialization ==========
+
+        function showStatus(message, type = 'info', isLoading = false) {
+            statusMessage.textContent = message;
+            statusMessage.className = 'status-message show';
+            
+            if (type === 'error') {
+                statusMessage.classList.add('error');
+            } else if (type === 'success') {
+                statusMessage.classList.add('success');
+            }
+            
+            if (isLoading) {
+                statusMessage.innerHTML = message + '<span class="loading"></span>';
+            }
+        }
+
+        startCameraBtn.addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    } 
+                });
+                
+                video.srcObject = stream;
+                startCameraBtn.style.display = 'none';
+                captureBtn.style.display = 'inline-block';
+                showStatus('✅ Camera ready! Position your eye in the circle and capture', 'success');
+
+                // ========== NEW: Start quality monitoring ==========
+                // Monitor quality in real-time
+                const qualityInterval = setInterval(() => {
+                    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                        ctx.canvas.width = video.videoWidth;
+                        ctx.canvas.height = video.videoHeight;
+                        ctx.drawImage(video, 0, 0);
+                        const imageData = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
+                        const metrics = captureSystem.analyzeImageMetrics(imageData.data);
+                        captureSystem.updateQualityIndicator(metrics);
+                    }
+                }, 500);
+
+                // Stop monitoring when camera closes
+                video.addEventListener('pause', () => clearInterval(qualityInterval));
+                // ========== End Quality Monitoring ==========
+
+            } catch (err) {
+                showStatus('❌ Error accessing camera. Please allow camera permissions.', 'error');
+                console.error('Camera error:', err);
+            }
+        });
+
+        // ========== NEW: Updated capture button handler ==========
+        captureBtn.addEventListener('click', () => {
+            captureSystem.captureAndAnalyze(canvas, video);
+        });
+        // ========== End Updated Capture Handler ==========
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        });
+
+        // Check backend connection on load
+        fetch(`${API_URL}/health`)
+            .then(response => {
+                if (response.ok) {
+                    console.log('✅ Backend connected');
+                }
+            })
+            .catch(() => {
+                console.log('⚠️ Backend not connected - will use demo mode');
+            });
+    </script>
+</body>
+</html>
